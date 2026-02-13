@@ -25,6 +25,10 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
+# LibMan / client-side libraries
+**/wwwroot/lib/
+
 # OS
 .DS_Store
 Thumbs.db
+nul

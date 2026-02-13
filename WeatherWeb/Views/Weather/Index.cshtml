@@ -1,0 +1,26 @@
+@{
+    ViewData["Title"] = "Weather Lookup";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="card-title mb-4">Weather Lookup</h2>
+                <form asp-controller="Weather" asp-action="Dashboard" method="get">
+                    <div class="mb-3">
+                        <label for="lat" class="form-label">Latitude</label>
+                        <input type="number" step="any" class="form-control" id="lat" name="lat"
+                               placeholder="e.g. 36.082157" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="lon" class="form-label">Longitude</label>
+                        <input type="number" step="any" class="form-control" id="lon" name="lon"
+                               placeholder="e.g. -94.171852" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Get Forecast</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
