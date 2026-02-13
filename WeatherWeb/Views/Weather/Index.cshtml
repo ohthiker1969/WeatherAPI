@@ -2,21 +2,38 @@
     ViewData["Title"] = "Weather Lookup";
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-5">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<div class="row mt-4 g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">
+                <span class="fw-semibold">Click the map to select a location</span>
+                <small class="text-muted ms-2">You can also drag the marker after placing it</small>
+            </div>
+            <div class="card-body p-0">
+                <div id="map" style="height: 480px; width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
         <div class="card shadow-sm">
             <div class="card-body">
-                <h2 class="card-title mb-4">Weather Lookup</h2>
+                <h5 class="card-title mb-4">Weather Lookup</h5>
                 <form asp-controller="Weather" asp-action="Dashboard" method="get">
                     <div class="mb-3">
                         <label for="lat" class="form-label">Latitude</label>
                         <input type="number" step="any" class="form-control" id="lat" name="lat"
-                               placeholder="e.g. 36.082157" required />
+                               placeholder="Click map or enter value" required />
                     </div>
                     <div class="mb-3">
                         <label for="lon" class="form-label">Longitude</label>
                         <input type="number" step="any" class="form-control" id="lon" name="lon"
-                               placeholder="e.g. -94.171852" required />
+                               placeholder="Click map or enter value" required />
+                    </div>
+                    <div id="selected-location" class="mb-3 text-muted small d-none">
+                        <i>No location selected</i>
                     </div>
                     <button type="submit" class="btn btn-primary w-100">Get Forecast</button>
                 </form>
@@ -24,3 +41,47 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([39.5, -98.35], 4);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        let marker = null;
+
+        function setLocation(lat, lon) {
+            const rounded = { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 };
+            document.getElementById('lat').value = rounded.lat;
+            document.getElementById('lon').value = rounded.lon;
+
+            const label = document.getElementById('selected-location');
+            label.textContent = `Selected: ${rounded.lat}, ${rounded.lon}`;
+            label.classList.remove('d-none');
+
+            if (marker) {
+                marker.setLatLng([lat, lon]);
+            } else {
+                marker = L.marker([lat, lon], { draggable: true }).addTo(map);
+                marker.on('dragend', e => {
+                    const pos = e.target.getLatLng();
+                    setLocation(pos.lat, pos.lng);
+                });
+            }
+        }
+
+        map.on('click', e => setLocation(e.latlng.lat, e.latlng.lng));
+
+        // Sync manual field edits back to the map
+        function syncFromInputs() {
+            const lat = parseFloat(document.getElementById('lat').value);
+            const lon = parseFloat(document.getElementById('lon').value);
+            if (!isNaN(lat) && !isNaN(lon)) setLocation(lat, lon);
+        }
+        document.getElementById('lat').addEventListener('change', syncFromInputs);
+        document.getElementById('lon').addEventListener('change', syncFromInputs);
+    </script>
+}

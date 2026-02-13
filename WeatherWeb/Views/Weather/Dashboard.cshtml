@@ -3,14 +3,59 @@
     ViewData["Title"] = "Weather Dashboard";
 }
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="mb-0">Weather Dashboard</h2>
-    <a asp-controller="Weather" asp-action="Index" class="btn btn-outline-secondary btn-sm">New Search</a>
+    <button id="btnNewSearch" type="button" class="btn btn-outline-secondary btn-sm">New Search</button>
+</div>
+
+<div id="mapPanel" class="d-none mb-4">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="fw-semibold">Click the map to select a location</span>
+                        <small class="text-muted ms-2">You can also drag the marker after placing it</small>
+                    </div>
+                    <button id="btnCancelMap" type="button" class="btn btn-outline-danger btn-sm">Cancel</button>
+                </div>
+                <div class="card-body p-0">
+                    <div id="map" style="height: 400px; width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">Weather Lookup</h5>
+                    <form asp-controller="Weather" asp-action="Dashboard" method="get">
+                        <div class="mb-3">
+                            <label for="lat" class="form-label">Latitude</label>
+                            <input type="number" step="any" class="form-control" id="lat" name="lat"
+                                   placeholder="Click map or enter value" required />
+                        </div>
+                        <div class="mb-3">
+                            <label for="lon" class="form-label">Longitude</label>
+                            <input type="number" step="any" class="form-control" id="lon" name="lon"
+                                   placeholder="Click map or enter value" required />
+                        </div>
+                        <div id="selected-location" class="mb-3 text-muted small d-none">
+                            <i>No location selected</i>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Get Forecast</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @if (Model.ErrorMessage != null)
 {
     <div class="alert alert-danger">@Model.ErrorMessage</div>
+    <script>alert('@Html.Raw(Model.ErrorMessage.Replace("'", "\\'"))');</script>
 }
 
 @if (Model.Points != null)
@@ -19,27 +64,10 @@
         <div class="card-header bg-primary text-white">
             <h5 class="mb-0">Location Info</h5>
         </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-sm-6">
-                    <dl class="row mb-0">
-                        <dt class="col-5">City / State</dt>
-                        <dd class="col-7">@Model.Points.City, @Model.Points.State</dd>
-                        <dt class="col-5">Coordinates</dt>
-                        <dd class="col-7">@Model.Lat, @Model.Lon</dd>
-                        <dt class="col-5">Time Zone</dt>
-                        <dd class="col-7">@Model.Points.TimeZone</dd>
-                    </dl>
-                </div>
-                <div class="col-sm-6">
-                    <dl class="row mb-0">
-                        <dt class="col-5">Grid ID</dt>
-                        <dd class="col-7">@Model.Points.GridId</dd>
-                        <dt class="col-5">Grid X / Y</dt>
-                        <dd class="col-7">@Model.Points.GridX / @Model.Points.GridY</dd>
-                    </dl>
-                </div>
-            </div>
+        <div class="card-body py-2">
+            <span class="me-3"><strong>City:</strong> @Model.Points.City, @Model.Points.State</span>
+            <span class="me-3"><strong>Lat/Lon:</strong> <span class="text-muted">@Model.Lat, @Model.Lon</span></span>
+            <span><strong>Time Zone:</strong> <span class="text-muted">@Model.Points.TimeZone</span></span>
         </div>
     </div>
 }
@@ -47,33 +75,109 @@
 @if (Model.Periods.Any())
 {
     <h4 class="mb-3">Forecast</h4>
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-        @foreach (var period in Model.Periods)
-        {
+
+    @foreach (var day in Model.Periods.GroupBy(p => p.StartTime.Date).OrderBy(g => g.Key))
+    {
+        <div class="row align-items-center mb-2 mt-3">
             <div class="col">
-                <div class="card h-100 shadow-sm @(period.IsDaytime ? "" : "bg-dark text-white")">
-                    <div class="card-body d-flex gap-3 align-items-start">
-                        @if (!string.IsNullOrEmpty(period.Icon))
-                        {
-                            <img src="@period.Icon" alt="@period.ShortForecast" style="width:64px;height:64px;" />
-                        }
-                        <div>
-                            <h6 class="card-title mb-1">@period.Name</h6>
-                            <p class="fs-4 fw-bold mb-1">@period.Temperature&deg;@period.TemperatureUnit</p>
-                            <p class="mb-1 small">@period.ShortForecast</p>
-                            <p class="mb-0 small @(period.IsDaytime ? "text-muted" : "text-light")">
-                                Wind: @period.WindSpeed @period.WindDirection
-                            </p>
-                        </div>
-                    </div>
-                    @if (!string.IsNullOrEmpty(period.DetailedForecast))
-                    {
-                        <div class="card-footer small @(period.IsDaytime ? "text-muted" : "text-light")">
-                            @period.DetailedForecast
-                        </div>
-                    }
-                </div>
+                <h5 class="mb-0 fw-semibold">@day.Key.ToString("dddd")</h5>
+                <small class="text-muted">@day.Key.ToString("MMMM d, yyyy")</small>
             </div>
+            <div class="col-auto">
+                <hr class="w-100 my-0" />
+            </div>
+        </div>
+
+        <div class="row g-3 mb-2">
+            @foreach (var period in day)
+            {
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm @(period.IsDaytime ? "" : "bg-dark text-white")">
+                        <div class="card-body d-flex gap-3 align-items-start">
+                            @if (!string.IsNullOrEmpty(period.Icon))
+                            {
+                                <img src="@period.Icon" alt="@period.ShortForecast" style="width:64px;height:64px;" />
+                            }
+                            <div>
+                                <h6 class="card-title mb-1">@period.Name</h6>
+                                <p class="fs-4 fw-bold mb-1">@period.Temperature&deg;@period.TemperatureUnit</p>
+                                <p class="mb-1 small">@period.ShortForecast</p>
+                                <p class="mb-0 small @(period.IsDaytime ? "text-muted" : "text-light")">
+                                    Wind: @period.WindSpeed @period.WindDirection
+                                </p>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(period.DetailedForecast))
+                        {
+                            <div class="card-footer small @(period.IsDaytime ? "text-muted" : "text-light")">
+                                @period.DetailedForecast
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let mapInitialized = false;
+        let leafletMap = null;
+        let marker = null;
+
+        document.getElementById('btnCancelMap').addEventListener('click', function () {
+            document.getElementById('mapPanel').classList.add('d-none');
+        });
+
+        document.getElementById('btnNewSearch').addEventListener('click', function () {
+            const panel = document.getElementById('mapPanel');
+            panel.classList.toggle('d-none');
+
+            if (!panel.classList.contains('d-none') && !mapInitialized) {
+                leafletMap = L.map('map').setView([39.5, -98.35], 4);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                }).addTo(leafletMap);
+
+                leafletMap.on('click', e => setLocation(e.latlng.lat, e.latlng.lng));
+
+                document.getElementById('lat').addEventListener('change', syncFromInputs);
+                document.getElementById('lon').addEventListener('change', syncFromInputs);
+
+                mapInitialized = true;
+            }
+
+            if (!panel.classList.contains('d-none') && leafletMap) {
+                setTimeout(() => leafletMap.invalidateSize(), 100);
+            }
+        });
+
+        function setLocation(lat, lon) {
+            const rounded = { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 };
+            document.getElementById('lat').value = rounded.lat;
+            document.getElementById('lon').value = rounded.lon;
+
+            const label = document.getElementById('selected-location');
+            label.textContent = 'Selected: ' + rounded.lat + ', ' + rounded.lon;
+            label.classList.remove('d-none');
+
+            if (marker) {
+                marker.setLatLng([lat, lon]);
+            } else {
+                marker = L.marker([lat, lon], { draggable: true }).addTo(leafletMap);
+                marker.on('dragend', e => {
+                    const pos = e.target.getLatLng();
+                    setLocation(pos.lat, pos.lng);
+                });
+            }
         }
-    </div>
+
+        function syncFromInputs() {
+            const lat = parseFloat(document.getElementById('lat').value);
+            const lon = parseFloat(document.getElementById('lon').value);
+            if (!isNaN(lat) && !isNaN(lon)) setLocation(lat, lon);
+        }
+    </script>
 }

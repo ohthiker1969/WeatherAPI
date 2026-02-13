@@ -23,6 +23,7 @@ public class ForecastPeriod
 {
     public string? Name { get; set; }
     public bool IsDaytime { get; set; }
+    public DateTimeOffset StartTime { get; set; }
     public int Temperature { get; set; }
     public string? TemperatureUnit { get; set; }
     public string? WindSpeed { get; set; }
