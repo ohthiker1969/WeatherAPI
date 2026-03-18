@@ -20,3 +20,40 @@ html {
 body {
   margin-bottom: 60px;
 }
+
+/* Mobile responsive styles */
+@media (max-width: 767.98px) {
+  /* Reduce map height on small screens */
+  #map {
+    height: 260px !important;
+  }
+
+  /* Touch-friendly form controls */
+  .form-control,
+  .form-select {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  /* Touch-friendly primary buttons */
+  .btn-primary,
+  .btn-outline-secondary,
+  .btn-outline-danger {
+    min-height: 44px;
+  }
+
+  /* Stack forecast cards full-width on phones */
+  .col-md-6 {
+    width: 100%;
+  }
+
+  /* Tighten vertical spacing */
+  .mt-4 {
+    margin-top: 1rem !important;
+  }
+
+  /* Prevent footer overlap with bottom of browser chrome */
+  body {
+    margin-bottom: 80px;
+  }
+}
