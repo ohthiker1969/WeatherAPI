@@ -10,7 +10,7 @@ internal class Program
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(c =>
         {
-            c.SwaggerDoc("v1", new OpenApiInfo { Title = "WeatherAPI", Version = "v1" });
+            c.SwaggerDoc("v1", new OpenApiInfo { Title = "WeatherDashboard", Version = "v1" });
         });
         builder.Services.AddHttpClient();
         builder.Services.AddControllers();
@@ -21,7 +21,7 @@ internal class Program
         if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
-            app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "WeatherAPI v1"));
+            app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "WeatherDashboard v1"));
         }
 
         app.UseHttpsRedirection();
